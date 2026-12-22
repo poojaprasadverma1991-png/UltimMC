@@ -26,12 +26,6 @@ jobs:
           install-deps: 'true'
           dir: 'D:\Qt'
 
-      - name: Setup CMake
-        run: |
-          curl.exe -L https://github.com -o cmake.zip
-          7z x cmake.zip -oC:\cmake-32 > $null
-          echo "C:\cmake-32\cmake-3.29.6-windows-i386\bin" >> $env:GITHUB_PATH
-
       - name: Setup JDK
         uses: actions/setup-java@v4
         with:
@@ -43,8 +37,8 @@ jobs:
         run: |
           mkdir zlib
           cd zlib
-          curl.exe -L https://downloads.sourceforge.net/project/gnuwin32/zlib/1.2.3/zlib-1.2.3-bin.zip -o zlib.zip
-          curl.exe -L https://downloads.sourceforge.net/project/gnuwin32/zlib/1.2.3/zlib-1.2.3-lib.zip -o zliblibs.zip
+          curl.exe -L https://sourceforge.net -o zlib.zip
+          curl.exe -L https://sourceforge.net -o zliblibs.zip
           7z x zlib.zip -y > $null
           7z x zliblibs.zip -y > $null
 
@@ -52,8 +46,8 @@ jobs:
         run: |
           mkdir OpenSSL
           cd OpenSSL
-          curl.exe -L https://files.catbox.moe/ctwswu.dll -o libeay32.dll
-          curl.exe -L https://files.catbox.moe/ie9e77.dll -o ssleay32.dll
+          curl.exe -L https://catbox.moe -o libeay32.dll
+          curl.exe -L https://catbox.moe -o ssleay32.dll
 
       - name: Build
         shell: cmd
@@ -63,9 +57,9 @@ jobs:
           cd build
           cmake ^
            -DCMAKE_BUILD_TYPE=Release ^
-           -DLauncher_NOTIFICATION_URL:STRING=https://files.multimc.org/notifications.json ^
+           -DLauncher_NOTIFICATION_URL:STRING=https://multimc.org ^
            -DCMAKE_INSTALL_PREFIX:PATH="D:/UltimMC/UltimMC" ^
-           -DLauncher_UPDATER_BASE=https://files.multimc.org/update/ ^
+           -DLauncher_UPDATER_BASE=https://multimc.org ^
            -DLauncher_PASTE_EE_API_KEY:STRING=utLvciUouSURFzfjPxLBf5W4ISsUX4pwBDF7N1AfZ ^
            -DLauncher_ANALYTICS_ID:STRING=UA-87731965-2 ^
            -DLauncher_LAYOUT=win-bundle ^
