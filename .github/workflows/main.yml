@@ -33,18 +33,21 @@ jobs:
           java-version: '8'
           architecture: x86
 
-      - name: Setup zlib & OpenSSL via MSYS2
-        shell: cmd
+      - name: Setup zlib & OpenSSL
+        shell: pwsh
         run: |
-          C:\msys64\usr\bin\pacman.exe -S --noconfirm mingw-w64-i686-zlib mingw-w64-i686-openssl
-          mkdir zlib
-          mkdir OpenSSL
-          xcopy /E /I /Y C:\msys64\mingw32\include zlib\include
-          xcopy /E /I /Y C:\msys64\mingw32\lib zlib\lib
-          mkdir zlib\bin
-          copy /Y C:\msys64\mingw32\bin\zlib1.dll zlib\bin\zlib1.dll
-          copy /Y C:\msys64\mingw32\bin\libcrypto-1_1.dll OpenSSL\libeay32.dll
-          copy /Y C:\msys64\mingw32\bin\libssl-1_1.dll OpenSSL\ssleay32.dll
+          New-Item -ItemType Directory -Force -Path zlib, zlib/bin, OpenSSL | Out-Null
+          $zlibBin = "https://sourceforge.net/projects/gnuwin32/files/zlib/1.2.3/zlib-1.2.3-bin.zip/download"
+          $zlibLib = "https://sourceforge.net/projects/gnuwin32/files/zlib/1.2.3/zlib-1.2.3-lib.zip/download"
+          curl.exe -L -A "Mozilla/5.0" $zlibBin -o zlib/zlib.zip
+          curl.exe -L -A "Mozilla/5.0" $zlibLib -o zlib/zliblibs.zip
+          7z x zlib/zlib.zip -ozlib -y | Out-Null
+          7z x zlib/zliblibs.zip -ozlib -y | Out-Null
+          $sslUrl = "https://slproweb.com/download/Win32OpenSSL_Light-1_1_1w.exe"
+          curl.exe -L $sslUrl -o OpenSSL/openssl_installer.exe
+          Start-Process -FilePath "OpenSSL/openssl_installer.exe" -ArgumentList "/SILENT", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/DIR=$PWD\OpenSSL\inst" -Wait
+          Copy-Item "OpenSSL/inst/bin/libcrypto-1_1.dll" "OpenSSL/libeay32.dll" -Force
+          Copy-Item "OpenSSL/inst/bin/libssl-1_1.dll" "OpenSSL/ssleay32.dll" -Force
 
       - name: Build
         shell: cmd
