@@ -50,43 +50,58 @@ jobs:
           Copy-Item "OpenSSL/inst/bin/libssl-1_1.dll" "OpenSSL/ssleay32.dll" -Force
 
       - name: Build
-        shell: cmd
+        shell: pwsh
         run: |
-          set PATH=D:\Qt\Tools\mingw810_32\bin;D:\Qt\5.15.2\mingw81_32\bin;%CD%\zlib;%CD%\zlib\bin;%CD%\zlib\lib;%CD%\zlib\include;%CD%\OpenSSL;%PATH%
-          mkdir build
-          cd build
-          cmake ^
-           -DCMAKE_POLICY_VERSION_MINIMUM=3.5 ^
-           -DCMAKE_BUILD_TYPE=Release ^
-           -DCMAKE_C_COMPILER=D:/Qt/Tools/mingw810_32/bin/gcc.exe ^
-           -DCMAKE_CXX_COMPILER=D:/Qt/Tools/mingw810_32/bin/g++.exe ^
-           -DZLIB_ROOT=%CD%\..\zlib ^
-           -DZLIB_INCLUDE_DIR=%CD%\..\zlib\include ^
-           -DZLIB_LIBRARY=%CD%\..\zlib\lib\libz.dll.a ^
-           -DCMAKE_INSTALL_PREFIX:PATH="D:/UltimMC/UltimMC" ^
-           -DLauncher_PASTE_EE_API_KEY:STRING=utLvciUouSURFzfjPxLBf5W4ISsUX4pwBDF7N1AfZ ^
-           -DLauncher_ANALYTICS_ID:STRING=UA-87731965-2 ^
-           -DLauncher_LAYOUT=win-bundle ^
-           -DLauncher_BUILD_PLATFORM=win32 ^
-           -G "MinGW Makefiles" ^
+          $mingwBin = (Get-ChildItem -Path "D:\Qt\Tools" -Filter "gcc.exe" -Recurse | Select-Object -First 1).DirectoryName
+          $qtBin = (Get-ChildItem -Path "D:\Qt\5.15.2" -Filter "qmake.exe" -Recurse | Select-Object -First 1).DirectoryName
+          $qtPrefix = Split-Path -Parent $qtBin
+          $zlibDir = (Resolve-Path "zlib").Path
+          $sslDir = (Resolve-Path "OpenSSL").Path
+          $env:PATH = "$mingwBin;$qtBin;$zlibDir;$zlibDir\bin;$zlibDir\lib;$zlibDir\include;$sslDir;$env:PATH"
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          Set-Location build
+          cmake `
+           -DCMAKE_POLICY_VERSION_MINIMUM=3.5 `
+           -DCMAKE_BUILD_TYPE=Release `
+           -DCMAKE_PREFIX_PATH="$qtPrefix" `
+           -DCMAKE_C_COMPILER="$mingwBin\gcc.exe" `
+           -DCMAKE_CXX_COMPILER="$mingwBin\g++.exe" `
+           -DCMAKE_MAKE_PROGRAM="$mingwBin\mingw32-make.exe" `
+           -DZLIB_ROOT="$zlibDir" `
+           -DZLIB_INCLUDE_DIR="$zlibDir\include" `
+           -DZLIB_LIBRARY="$zlibDir\lib\libz.dll.a" `
+           -DCMAKE_INSTALL_PREFIX="D:/UltimMC/UltimMC" `
+           -DLauncher_PASTE_EE_API_KEY:STRING=utLvciUouSURFzfjPxLBf5W4ISsUX4pwBDF7N1AfZ `
+           -DLauncher_ANALYTICS_ID:STRING=UA-87731965-2 `
+           -DLauncher_LAYOUT=win-bundle `
+           -DLauncher_BUILD_PLATFORM=win32 `
+           -G "MinGW Makefiles" `
            ..
 
       - name: Compile
-        shell: cmd
+        shell: pwsh
         run: |
-          set PATH=D:\Qt\Tools\mingw810_32\bin;D:\Qt\5.15.2\mingw81_32\bin;%CD%\zlib;%CD%\zlib\bin;%CD%\zlib\lib;%CD%\zlib\include;%CD%\OpenSSL;%PATH%
-          cd build
-          mingw32-make tcversion
-          mingw32-make -j%NUMBER_OF_PROCESSORS%
+          $mingwBin = (Get-ChildItem -Path "D:\Qt\Tools" -Filter "gcc.exe" -Recurse | Select-Object -First 1).DirectoryName
+          $qtBin = (Get-ChildItem -Path "D:\Qt\5.15.2" -Filter "qmake.exe" -Recurse | Select-Object -First 1).DirectoryName
+          $zlibDir = (Resolve-Path "zlib").Path
+          $sslDir = (Resolve-Path "OpenSSL").Path
+          $env:PATH = "$mingwBin;$qtBin;$zlibDir;$zlibDir\bin;$zlibDir\lib;$zlibDir\include;$sslDir;$env:PATH"
+          Set-Location build
+          & "$mingwBin\mingw32-make.exe" tcversion
+          & "$mingwBin\mingw32-make.exe" -j$env:NUMBER_OF_PROCESSORS
 
       - name: Install
-        shell: cmd
+        shell: pwsh
         run: |
-          set PATH=D:\Qt\Tools\mingw810_32\bin;D:\Qt\5.15.2\mingw81_32\bin;%CD%\zlib;%CD%\zlib\bin;%CD%\zlib\lib;%CD%\zlib\include;%CD%\OpenSSL;%PATH%
-          cd build
-          mingw32-make install
-          copy /Y ..\OpenSSL\ssleay32.dll D:\UltimMC\UltimMC\ssleay32.dll
-          copy /Y ..\OpenSSL\libeay32.dll D:\UltimMC\UltimMC\libeay32.dll
+          $mingwBin = (Get-ChildItem -Path "D:\Qt\Tools" -Filter "gcc.exe" -Recurse | Select-Object -First 1).DirectoryName
+          $qtBin = (Get-ChildItem -Path "D:\Qt\5.15.2" -Filter "qmake.exe" -Recurse | Select-Object -First 1).DirectoryName
+          $zlibDir = (Resolve-Path "zlib").Path
+          $sslDir = (Resolve-Path "OpenSSL").Path
+          $env:PATH = "$mingwBin;$qtBin;$zlibDir;$zlibDir\bin;$zlibDir\lib;$zlibDir\include;$sslDir;$env:PATH"
+          Set-Location build
+          & "$mingwBin\mingw32-make.exe" install
+          Copy-Item "..\OpenSSL\ssleay32.dll" "D:\UltimMC\UltimMC\ssleay32.dll" -Force
+          Copy-Item "..\OpenSSL\libeay32.dll" "D:\UltimMC\UltimMC\libeay32.dll" -Force
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
