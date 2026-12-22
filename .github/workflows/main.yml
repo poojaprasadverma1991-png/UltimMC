@@ -24,7 +24,6 @@ jobs:
           target: 'desktop'
           arch: 'win32_mingw81'
           install-deps: 'true'
-          dir: 'D:\Qt'
 
       - name: Setup JDK
         uses: actions/setup-java@v4
@@ -52,12 +51,17 @@ jobs:
       - name: Build
         shell: pwsh
         run: |
-          $mingwBin = (Get-ChildItem -Path "D:\Qt\Tools" -Filter "gcc.exe" -Recurse | Select-Object -First 1).DirectoryName
-          $qtBin = (Get-ChildItem -Path "D:\Qt\5.15.2" -Filter "qmake.exe" -Recurse | Select-Object -First 1).DirectoryName
-          $qtPrefix = Split-Path -Parent $qtBin
+          $qtPrefix = $env:Qt5_DIR
+          $qtBin = "$qtPrefix\bin"
+          $gccExe = (Get-Command gcc.exe -ErrorAction SilentlyContinue).Source
+          if (-not $gccExe) {
+            $gccExe = (Get-ChildItem -Path $env:RUNNER_WORKSPACE, "C:\Qt", "D:\Qt" -Filter "gcc.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+          }
+          $mingwBin = Split-Path -Parent $gccExe
           $zlibDir = (Resolve-Path "zlib").Path
           $sslDir = (Resolve-Path "OpenSSL").Path
-          $env:PATH = "$mingwBin;$qtBin;$zlibDir;$zlibDir\bin;$zlibDir\lib;$zlibDir\include;$sslDir;$env:PATH"
+          $cleanPath = ($env:PATH -split ';' | Where-Object { $_ -and ($_ -notmatch '\\Git\\') -and ($_ -notmatch '\\msys') }) -join ';'
+          $env:PATH = "$mingwBin;$qtBin;$zlibDir;$zlibDir\bin;$zlibDir\lib;$zlibDir\include;$sslDir;$cleanPath"
           New-Item -ItemType Directory -Force -Path build | Out-Null
           Set-Location build
           cmake `
@@ -81,11 +85,16 @@ jobs:
       - name: Compile
         shell: pwsh
         run: |
-          $mingwBin = (Get-ChildItem -Path "D:\Qt\Tools" -Filter "gcc.exe" -Recurse | Select-Object -First 1).DirectoryName
-          $qtBin = (Get-ChildItem -Path "D:\Qt\5.15.2" -Filter "qmake.exe" -Recurse | Select-Object -First 1).DirectoryName
+          $qtBin = "$env:Qt5_DIR\bin"
+          $gccExe = (Get-Command gcc.exe -ErrorAction SilentlyContinue).Source
+          if (-not $gccExe) {
+            $gccExe = (Get-ChildItem -Path $env:RUNNER_WORKSPACE, "C:\Qt", "D:\Qt" -Filter "gcc.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+          }
+          $mingwBin = Split-Path -Parent $gccExe
           $zlibDir = (Resolve-Path "zlib").Path
           $sslDir = (Resolve-Path "OpenSSL").Path
-          $env:PATH = "$mingwBin;$qtBin;$zlibDir;$zlibDir\bin;$zlibDir\lib;$zlibDir\include;$sslDir;$env:PATH"
+          $cleanPath = ($env:PATH -split ';' | Where-Object { $_ -and ($_ -notmatch '\\Git\\') -and ($_ -notmatch '\\msys') }) -join ';'
+          $env:PATH = "$mingwBin;$qtBin;$zlibDir;$zlibDir\bin;$zlibDir\lib;$zlibDir\include;$sslDir;$cleanPath"
           Set-Location build
           & "$mingwBin\mingw32-make.exe" tcversion
           & "$mingwBin\mingw32-make.exe" -j$env:NUMBER_OF_PROCESSORS
@@ -93,11 +102,16 @@ jobs:
       - name: Install
         shell: pwsh
         run: |
-          $mingwBin = (Get-ChildItem -Path "D:\Qt\Tools" -Filter "gcc.exe" -Recurse | Select-Object -First 1).DirectoryName
-          $qtBin = (Get-ChildItem -Path "D:\Qt\5.15.2" -Filter "qmake.exe" -Recurse | Select-Object -First 1).DirectoryName
+          $qtBin = "$env:Qt5_DIR\bin"
+          $gccExe = (Get-Command gcc.exe -ErrorAction SilentlyContinue).Source
+          if (-not $gccExe) {
+            $gccExe = (Get-ChildItem -Path $env:RUNNER_WORKSPACE, "C:\Qt", "D:\Qt" -Filter "gcc.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+          }
+          $mingwBin = Split-Path -Parent $gccExe
           $zlibDir = (Resolve-Path "zlib").Path
           $sslDir = (Resolve-Path "OpenSSL").Path
-          $env:PATH = "$mingwBin;$qtBin;$zlibDir;$zlibDir\bin;$zlibDir\lib;$zlibDir\include;$sslDir;$env:PATH"
+          $cleanPath = ($env:PATH -split ';' | Where-Object { $_ -and ($_ -notmatch '\\Git\\') -and ($_ -notmatch '\\msys') }) -join ';'
+          $env:PATH = "$mingwBin;$qtBin;$zlibDir;$zlibDir\bin;$zlibDir\lib;$zlibDir\include;$sslDir;$cleanPath"
           Set-Location build
           & "$mingwBin\mingw32-make.exe" install
           Copy-Item "..\OpenSSL\ssleay32.dll" "D:\UltimMC\UltimMC\ssleay32.dll" -Force
