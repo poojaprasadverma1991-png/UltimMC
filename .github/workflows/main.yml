@@ -52,12 +52,17 @@ jobs:
       - name: Build
         shell: cmd
         run: |
-          set PATH=%CD%\zlib;%CD%\zlib\bin;%CD%\zlib\lib;%CD%\zlib\include;%CD%\OpenSSL;%PATH%
+          set PATH=D:\Qt\Tools\mingw810_32\bin;D:\Qt\5.15.2\mingw81_32\bin;%CD%\zlib;%CD%\zlib\bin;%CD%\zlib\lib;%CD%\zlib\include;%CD%\OpenSSL;%PATH%
           mkdir build
           cd build
           cmake ^
+           -DCMAKE_POLICY_VERSION_MINIMUM=3.5 ^
            -DCMAKE_BUILD_TYPE=Release ^
+           -DCMAKE_C_COMPILER=D:/Qt/Tools/mingw810_32/bin/gcc.exe ^
+           -DCMAKE_CXX_COMPILER=D:/Qt/Tools/mingw810_32/bin/g++.exe ^
            -DZLIB_ROOT=%CD%\..\zlib ^
+           -DZLIB_INCLUDE_DIR=%CD%\..\zlib\include ^
+           -DZLIB_LIBRARY=%CD%\..\zlib\lib\libz.dll.a ^
            -DCMAKE_INSTALL_PREFIX:PATH="D:/UltimMC/UltimMC" ^
            -DLauncher_PASTE_EE_API_KEY:STRING=utLvciUouSURFzfjPxLBf5W4ISsUX4pwBDF7N1AfZ ^
            -DLauncher_ANALYTICS_ID:STRING=UA-87731965-2 ^
@@ -69,7 +74,7 @@ jobs:
       - name: Compile
         shell: cmd
         run: |
-          set PATH=%CD%\zlib;%CD%\zlib\bin;%CD%\zlib\lib;%CD%\zlib\include;%CD%\OpenSSL;%PATH%
+          set PATH=D:\Qt\Tools\mingw810_32\bin;D:\Qt\5.15.2\mingw81_32\bin;%CD%\zlib;%CD%\zlib\bin;%CD%\zlib\lib;%CD%\zlib\include;%CD%\OpenSSL;%PATH%
           cd build
           mingw32-make tcversion
           mingw32-make -j%NUMBER_OF_PROCESSORS%
@@ -77,7 +82,7 @@ jobs:
       - name: Install
         shell: cmd
         run: |
-          set PATH=%CD%\zlib;%CD%\zlib\bin;%CD%\zlib\lib;%CD%\zlib\include;%CD%\OpenSSL;%PATH%
+          set PATH=D:\Qt\Tools\mingw810_32\bin;D:\Qt\5.15.2\mingw81_32\bin;%CD%\zlib;%CD%\zlib\bin;%CD%\zlib\lib;%CD%\zlib\include;%CD%\OpenSSL;%PATH%
           cd build
           mingw32-make install
           copy /Y ..\OpenSSL\ssleay32.dll D:\UltimMC\UltimMC\ssleay32.dll
