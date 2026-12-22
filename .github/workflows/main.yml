@@ -9,6 +9,7 @@ jobs:
   build-windows:
     name: Build Windows
     runs-on: windows-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
@@ -24,6 +25,13 @@ jobs:
           target: 'desktop'
           arch: 'win32_mingw81'
           install-deps: 'true'
+
+      - name: Setup CMake 3.29
+        shell: pwsh
+        run: |
+          $cmakeUrl = "https://github.com/Kitware/CMake/releases/download/v3.29.6/cmake-3.29.6-windows-x86_64.zip"
+          curl.exe -L $cmakeUrl -o cmake329.zip
+          7z x cmake329.zip -oC:\cmake329 -y | Out-Null
 
       - name: Setup JDK
         uses: actions/setup-java@v4
@@ -51,22 +59,20 @@ jobs:
       - name: Build
         shell: pwsh
         run: |
-          $qtPrefix = $env:Qt5_DIR
-          $qtBin = "$qtPrefix\bin"
-          $mingwBin = (Get-ChildItem -Path "C:\Qt", "D:\Qt", $env:RUNNER_WORKSPACE -Filter "mingw32-make.exe" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'mingw81' } | Select-Object -First 1).DirectoryName
-          if (-not $mingwBin) {
-            $mingwBin = (Get-ChildItem -Path "C:\Qt", "D:\Qt", $env:RUNNER_WORKSPACE -Filter "gcc.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
-          }
+          $qtRoot = $env:QT_ROOT_DIR
+          $qtBin = "$qtRoot\bin"
+          $qtToolsBase = Join-Path (Split-Path -Parent (Split-Path -Parent $qtRoot)) "Tools"
+          $mingwBin = (Get-ChildItem -Path $qtToolsBase -Filter "gcc.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
+          $cmakeExe = "C:\cmake329\cmake-3.29.6-windows-x86_64\bin\cmake.exe"
           $zlibDir = (Resolve-Path "zlib").Path
           $sslDir = (Resolve-Path "OpenSSL").Path
           $cleanPath = ($env:PATH -split ';' | Where-Object { $_ -and ($_ -notmatch '\\Git\\') -and ($_ -notmatch '\\msys') }) -join ';'
           $env:PATH = "$mingwBin;$qtBin;$zlibDir;$zlibDir\bin;$zlibDir\lib;$zlibDir\include;$sslDir;$cleanPath"
-          $env:CMAKE_POLICY_VERSION_MINIMUM = "3.5"
           New-Item -ItemType Directory -Force -Path build | Out-Null
           Set-Location build
-          & cmake `
+          & $cmakeExe `
            "-DCMAKE_BUILD_TYPE=Release" `
-           "-DCMAKE_PREFIX_PATH=$qtPrefix" `
+           "-DCMAKE_PREFIX_PATH=$qtRoot" `
            "-DCMAKE_C_COMPILER=$mingwBin/gcc.exe" `
            "-DCMAKE_CXX_COMPILER=$mingwBin/g++.exe" `
            "-DCMAKE_MAKE_PROGRAM=$mingwBin/mingw32-make.exe" `
@@ -84,11 +90,10 @@ jobs:
       - name: Compile
         shell: pwsh
         run: |
-          $qtBin = "$env:Qt5_DIR\bin"
-          $mingwBin = (Get-ChildItem -Path "C:\Qt", "D:\Qt", $env:RUNNER_WORKSPACE -Filter "mingw32-make.exe" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'mingw81' } | Select-Object -First 1).DirectoryName
-          if (-not $mingwBin) {
-            $mingwBin = (Get-ChildItem -Path "C:\Qt", "D:\Qt", $env:RUNNER_WORKSPACE -Filter "gcc.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
-          }
+          $qtRoot = $env:QT_ROOT_DIR
+          $qtBin = "$qtRoot\bin"
+          $qtToolsBase = Join-Path (Split-Path -Parent (Split-Path -Parent $qtRoot)) "Tools"
+          $mingwBin = (Get-ChildItem -Path $qtToolsBase -Filter "gcc.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
           $zlibDir = (Resolve-Path "zlib").Path
           $sslDir = (Resolve-Path "OpenSSL").Path
           $cleanPath = ($env:PATH -split ';' | Where-Object { $_ -and ($_ -notmatch '\\Git\\') -and ($_ -notmatch '\\msys') }) -join ';'
@@ -100,11 +105,10 @@ jobs:
       - name: Install
         shell: pwsh
         run: |
-          $qtBin = "$env:Qt5_DIR\bin"
-          $mingwBin = (Get-ChildItem -Path "C:\Qt", "D:\Qt", $env:RUNNER_WORKSPACE -Filter "mingw32-make.exe" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'mingw81' } | Select-Object -First 1).DirectoryName
-          if (-not $mingwBin) {
-            $mingwBin = (Get-ChildItem -Path "C:\Qt", "D:\Qt", $env:RUNNER_WORKSPACE -Filter "gcc.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
-          }
+          $qtRoot = $env:QT_ROOT_DIR
+          $qtBin = "$qtRoot\bin"
+          $qtToolsBase = Join-Path (Split-Path -Parent (Split-Path -Parent $qtRoot)) "Tools"
+          $mingwBin = (Get-ChildItem -Path $qtToolsBase -Filter "gcc.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).DirectoryName
           $zlibDir = (Resolve-Path "zlib").Path
           $sslDir = (Resolve-Path "OpenSSL").Path
           $cleanPath = ($env:PATH -split ';' | Where-Object { $_ -and ($_ -notmatch '\\Git\\') -and ($_ -notmatch '\\msys') }) -join ';'
