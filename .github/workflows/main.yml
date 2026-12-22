@@ -33,21 +33,18 @@ jobs:
           java-version: '8'
           architecture: x86
 
-      - name: Setup zlib
+      - name: Setup zlib & OpenSSL via MSYS2
+        shell: cmd
         run: |
+          C:\msys64\usr\bin\pacman.exe -S --noconfirm mingw-w64-i686-zlib mingw-w64-i686-openssl
           mkdir zlib
-          cd zlib
-          curl.exe -L https://sourceforge.net -o zlib.zip
-          curl.exe -L https://sourceforge.net -o zliblibs.zip
-          7z x zlib.zip -y > $null
-          7z x zliblibs.zip -y > $null
-
-      - name: Setup OpenSSL
-        run: |
           mkdir OpenSSL
-          cd OpenSSL
-          curl.exe -L https://catbox.moe -o libeay32.dll
-          curl.exe -L https://catbox.moe -o ssleay32.dll
+          xcopy /E /I /Y C:\msys64\mingw32\include zlib\include
+          xcopy /E /I /Y C:\msys64\mingw32\lib zlib\lib
+          mkdir zlib\bin
+          copy /Y C:\msys64\mingw32\bin\zlib1.dll zlib\bin\zlib1.dll
+          copy /Y C:\msys64\mingw32\bin\libcrypto-1_1.dll OpenSSL\libeay32.dll
+          copy /Y C:\msys64\mingw32\bin\libssl-1_1.dll OpenSSL\ssleay32.dll
 
       - name: Build
         shell: cmd
@@ -57,9 +54,8 @@ jobs:
           cd build
           cmake ^
            -DCMAKE_BUILD_TYPE=Release ^
-           -DLauncher_NOTIFICATION_URL:STRING=https://multimc.org ^
+           -DZLIB_ROOT=%CD%\..\zlib ^
            -DCMAKE_INSTALL_PREFIX:PATH="D:/UltimMC/UltimMC" ^
-           -DLauncher_UPDATER_BASE=https://multimc.org ^
            -DLauncher_PASTE_EE_API_KEY:STRING=utLvciUouSURFzfjPxLBf5W4ISsUX4pwBDF7N1AfZ ^
            -DLauncher_ANALYTICS_ID:STRING=UA-87731965-2 ^
            -DLauncher_LAYOUT=win-bundle ^
